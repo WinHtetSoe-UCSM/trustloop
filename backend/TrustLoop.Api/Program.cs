@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using TrustLoop.Api.Data;
 using TrustLoop.Api.Extensions;
 using TrustLoop.Api.Hubs;
@@ -6,6 +7,13 @@ using TrustLoop.Api.Middleware;
 using TrustLoop.Api.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Cloud hosts (Render/Fly) inject PORT
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -53,14 +61,15 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = services.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
         await DbSeeder.SeedAsync(db, userManager, roleManager);
-        app.Logger.LogInformation("Database seed completed.");
+        app.Logger.LogInformation("Database migrate + seed completed.");
     }
     catch (Exception ex)
     {
-        app.Logger.LogError(ex, "An error occurred while seeding the database.");
+        app.Logger.LogError(ex, "An error occurred while migrating/seeding the database.");
     }
 }
 
