@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: trustloop-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trustloop}
+      POSTGRES_USER: ${POSTGRES_USER:-trustloop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - trustloop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-trustloop} -d ${POSTGRES_DB:-trustloop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  trustloop_pgdata:

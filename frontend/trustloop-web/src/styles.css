@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Sora:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #0f766e;
+  --color-accent: #f59e0b;
+  --color-surface: #f8fafc;
+  --color-charcoal: #0f172a;
+  --color-muted: #64748b;
+  --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+}
+
+@layer base {
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply min-h-screen font-sans text-charcoal antialiased;
+    background-color: var(--color-surface);
+    background-image:
+      radial-gradient(at 0% 0%, rgb(15 118 110 / 0.06) 0, transparent 50%),
+      radial-gradient(at 100% 0%, rgb(245 158 11 / 0.05) 0, transparent 45%),
+      radial-gradient(at 50% 100%, rgb(15 118 110 / 0.04) 0, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  .tl-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+}
