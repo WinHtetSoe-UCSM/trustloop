@@ -30,6 +30,8 @@ services:
         value: http://localhost:4200
       - key: Cors__Origins__3
         value: http://127.0.0.1:4200
+      - key: Diagnostics__ExposeErrors
+        value: "true"
 
 databases:
   - name: trustloop-db

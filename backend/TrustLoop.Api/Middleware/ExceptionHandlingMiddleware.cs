@@ -43,8 +43,17 @@ public class ExceptionHandlingMiddleware
             ? "An unexpected error occurred. See server logs for details."
             : "An unexpected error occurred. Please try again later.";
 
-        var errors = _environment.IsDevelopment()
-            ? new List<string> { exception.GetType().Name, exception.Message }
+        // Include exception detail when Diagnostics:ExposeErrors=true (useful on Render while debugging).
+        var expose = string.Equals(
+            Environment.GetEnvironmentVariable("Diagnostics__ExposeErrors")
+            ?? Environment.GetEnvironmentVariable("Diagnostics:ExposeErrors"),
+            "true",
+            StringComparison.OrdinalIgnoreCase);
+
+        var errors = (_environment.IsDevelopment() || expose)
+            ? new List<string> { exception.GetType().Name, exception.Message, exception.InnerException?.Message ?? "" }
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList()
             : new List<string>();
 
         var payload = ApiResponse.FailMessage(message, errors);
