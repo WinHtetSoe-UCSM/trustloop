@@ -1,11 +1,20 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { NotificationDropdownComponent } from '../../shared/components/notification-dropdown/notification-dropdown.component';
+import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    LucideAngularModule,
+    NotificationDropdownComponent,
+  ],
   template: `
     <div class="flex min-h-screen flex-col">
       <header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
@@ -52,6 +61,7 @@ import { LucideAngularModule } from 'lucide-angular';
               <lucide-icon name="plus" [size]="16" />
               Sell an Item
             </a>
+            <app-notification-dropdown />
             <a
               routerLink="/messages"
               routerLinkActive="text-primary"
@@ -134,4 +144,13 @@ import { LucideAngularModule } from 'lucide-angular';
     </div>
   `,
 })
-export class MainLayoutComponent {}
+export class MainLayoutComponent implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
+
+  ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.notifications.refreshUnreadCount();
+    }
+  }
+}

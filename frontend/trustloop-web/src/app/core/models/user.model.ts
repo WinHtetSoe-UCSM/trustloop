@@ -2,6 +2,10 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  avatarUrl?: string;
-  role?: string;
+  profileImage?: string | null;
+  bio?: string | null;
+  location?: string | null;
+  createdAt?: string;
+  isVerified?: boolean;
+  trustScore?: number;
 }

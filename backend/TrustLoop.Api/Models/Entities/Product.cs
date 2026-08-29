@@ -14,7 +14,7 @@ public class Product
     public string? Brand { get; set; }
     public string? Model { get; set; }
     public string? Location { get; set; }
-    public ProductStatus Status { get; set; } = ProductStatus.Draft;
+    public ProductStatus Status { get; set; } = ProductStatus.Active;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public int ViewCount { get; set; }
@@ -24,4 +24,10 @@ public class Product
     public ApplicationUser Seller { get; set; } = null!;
     public Category Category { get; set; } = null!;
     public ICollection<ProductImage> Images { get; set; } = new List<ProductImage>();
+    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
+    public ICollection<Offer> Offers { get; set; } = new List<Offer>();
+    public ICollection<Conversation> Conversations { get; set; } = new List<Conversation>();
+    public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+    public ICollection<Review> Reviews { get; set; } = new List<Review>();
+    public ICollection<Report> Reports { get; set; } = new List<Report>();
 }

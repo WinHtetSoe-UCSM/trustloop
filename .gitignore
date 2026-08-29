@@ -52,3 +52,6 @@ TestResults/
 
 # Docker
 docker-compose.override.yml
+
+# Uploads
+backend/TrustLoop.Api/uploads/

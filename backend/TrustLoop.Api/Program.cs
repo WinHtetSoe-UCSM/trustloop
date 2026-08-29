@@ -1,5 +1,6 @@
 using TrustLoop.Api.Data;
 using TrustLoop.Api.Extensions;
+using TrustLoop.Api.Hubs;
 using TrustLoop.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,10 +29,19 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("DevCors");
 
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadsPath);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads"
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<ChatHub>("/hubs/chat");
 app.MapHealthChecks("/health");
 
 using (var scope = app.Services.CreateScope())
@@ -40,7 +50,8 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = services.GetRequiredService<AppDbContext>();
-        await DbSeeder.SeedAsync(db);
+        var userManager = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<TrustLoop.Api.Models.Entities.ApplicationUser>>();
+        await DbSeeder.SeedAsync(db, userManager);
         app.Logger.LogInformation("Database seed completed.");
     }
     catch (Exception ex)

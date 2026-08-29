@@ -59,6 +59,11 @@ export const routes: Routes = [
           import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
       },
       {
+        path: 'users/:id',
+        loadChildren: () =>
+          import('./features/users/user-profile.routes').then((m) => m.USER_PROFILE_ROUTES),
+      },
+      {
         path: 'ai/assistant',
         loadChildren: () =>
           import('./features/ai/assistant/assistant.routes').then((m) => m.ASSISTANT_ROUTES),
@@ -75,6 +80,12 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadChildren: () =>
           import('./features/seller/dashboard/dashboard.routes').then((m) => m.SELLER_DASHBOARD_ROUTES),
+      },
+      {
+        path: 'seller/offers',
+        canActivate: [authGuard],
+        loadChildren: () =>
+          import('./features/seller/offers/seller-offers.routes').then((m) => m.SELLER_OFFERS_ROUTES),
       },
     ],
   },

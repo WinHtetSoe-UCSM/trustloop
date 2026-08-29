@@ -56,9 +56,25 @@ public static class ServiceCollectionExtensions
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
                     ClockSkew = TimeSpan.FromMinutes(1)
                 };
+
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+                        if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/chat"))
+                        {
+                            context.Token = accessToken;
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         services.AddAuthorization();
+        services.AddSignalR();
 
         services.AddCors(options =>
         {
@@ -73,6 +89,18 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IFavoriteService, FavoriteService>();
+        services.AddScoped<IProductImageService, ProductImageService>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<IOfferService, OfferService>();
+        services.AddScoped<IConversationService, ConversationService>();
+        services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<ITrustScoreService, TrustScoreService>();
+        services.AddScoped<IUserProfileService, UserProfileService>();
 
         services.AddControllers();
         services.AddEndpointsApiExplorer();
