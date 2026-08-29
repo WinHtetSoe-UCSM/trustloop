@@ -62,5 +62,27 @@ export const API_PATHS = {
   users: {
     profile: (id: string) => `/users/${id}/profile`,
     reviews: (id: string) => `/users/${id}/reviews`,
+    trustScore: (id: string) => `/users/${id}/trust-score`,
+  },
+  ai: {
+    chat: '/ai/chat',
+    priceEstimate: '/ai/price-estimate',
+    listingAssistant: '/ai/listing-assistant',
+    listingAnalyzer: '/ai/listing-analyzer',
+    riskAnalysis: '/ai/risk-analysis',
+    search: '/ai/search',
+    recommendations: '/ai/recommendations',
+  },
+  admin: {
+    dashboard: '/admin/dashboard',
+    users: '/admin/users',
+    user: (id: string) => `/admin/users/${id}`,
+    suspend: (id: string) => `/admin/users/${id}/suspend`,
+    unsuspend: (id: string) => `/admin/users/${id}/unsuspend`,
+    products: '/admin/products',
+    moderateProduct: (id: string) => `/admin/products/${id}/moderate`,
+    reports: '/admin/reports',
+    moderateReport: (id: string) => `/admin/reports/${id}/moderate`,
+    aiUsage: '/admin/ai-usage',
   },
 } as const;

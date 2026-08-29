@@ -26,8 +26,9 @@ export class AuthService {
   }
 
   register(payload: RegisterRequest): Observable<AuthResponse> {
+    const url = `${this.baseUrl}${API_PATHS.auth.register}`;
     return this.http
-      .post<ApiResponse<AuthResponse>>(`${this.baseUrl}${API_PATHS.auth.register}`, payload)
+      .post<ApiResponse<AuthResponse>>(url, payload)
       .pipe(
         map((res) => {
           if (!res.success || !res.data) {
@@ -36,7 +37,9 @@ export class AuthService {
           return res.data;
         }),
         tap((data) => this.setSession(data)),
-        catchError((err) => throwError(() => err))
+        catchError((err) => {
+          return throwError(() => err);
+        })
       );
   }
 

@@ -8,4 +8,6 @@ export interface User {
   createdAt?: string;
   isVerified?: boolean;
   trustScore?: number;
+  isSuspended?: boolean;
+  roles?: string[];
 }

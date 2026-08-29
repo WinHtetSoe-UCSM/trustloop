@@ -32,7 +32,7 @@ export interface SelectOption {
         class="block w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-charcoal shadow-card focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-50"
       >
         @if (placeholder) {
-          <option value="" disabled>{{ placeholder }}</option>
+          <option value="">{{ placeholder }}</option>
         }
         @for (option of options; track option.value) {
           <option [value]="option.value">{{ option.label }}</option>

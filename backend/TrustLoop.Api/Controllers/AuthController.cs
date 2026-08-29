@@ -21,6 +21,7 @@ public class AuthController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> Register([FromBody] RegisterRequest request)
     {
+
         if (!ModelState.IsValid)
         {
             var errors = ModelState.Values

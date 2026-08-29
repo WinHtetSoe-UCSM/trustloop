@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:5000/api',
-  hubUrl: 'http://localhost:5000/hubs/chat',
+  apiBaseUrl: 'http://127.0.0.1:5050/api',
+  hubUrl: 'http://127.0.0.1:5050/hubs/chat',
 };

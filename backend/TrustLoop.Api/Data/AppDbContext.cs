@@ -21,6 +21,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<Report> Reports => Set<Report>();
+    public DbSet<AiUsageLog> AiUsageLogs => Set<AiUsageLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +34,8 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(u => u.Bio).HasMaxLength(1000);
             entity.Property(u => u.Location).HasMaxLength(200);
             entity.Property(u => u.TrustScore).HasPrecision(5, 2);
+            entity.Property(u => u.SuspendReason).HasMaxLength(500);
+            entity.HasIndex(u => u.IsSuspended);
         });
 
         builder.Entity<Category>(entity =>
@@ -284,6 +287,17 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 .WithMany(u => u.ReportsAgainst)
                 .HasForeignKey(r => r.ReportedUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AiUsageLog>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Feature).HasMaxLength(80).IsRequired();
+            entity.Property(a => a.UserId).HasMaxLength(450);
+            entity.Property(a => a.ErrorCode).HasMaxLength(80);
+            entity.HasIndex(a => a.CreatedAt);
+            entity.HasIndex(a => a.Feature);
+            entity.HasIndex(a => a.UserId);
         });
     }
 }

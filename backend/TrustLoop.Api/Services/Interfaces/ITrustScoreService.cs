@@ -6,6 +6,7 @@ public interface ITrustScoreService
 {
     Task CalculateAndUpdateAsync(string userId);
     Task<decimal> GetScoreAsync(string userId);
+    Task<TrustScoreExplanationDto?> GetExplanationAsync(string userId);
 }
 
 public interface IUserProfileService

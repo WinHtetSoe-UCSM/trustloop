@@ -181,4 +181,5 @@ public class PublicUserProfileDto
     public double ResponseRateEstimate { get; set; }
     public int ListingsCount { get; set; }
     public List<ReviewDto> ReviewsPreview { get; set; } = [];
+    public TrustScoreExplanationDto? TrustExplanation { get; set; }
 }

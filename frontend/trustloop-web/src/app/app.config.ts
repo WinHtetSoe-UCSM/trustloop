@@ -29,6 +29,7 @@ import {
   RefreshCw,
   Bell,
   Send,
+  Sparkles,
 } from 'lucide-angular';
 
 import { routes } from './app.routes';
@@ -67,6 +68,7 @@ export const appConfig: ApplicationConfig = {
         RefreshCw,
         Bell,
         Send,
+        Sparkles,
       })
     ),
   ],

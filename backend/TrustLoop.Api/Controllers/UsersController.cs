@@ -41,4 +41,19 @@ public class UsersController : ControllerBase
         var result = await _reviews.GetForUserAsync(id, page, pageSize);
         return Ok(ApiResponse<PagedResult<ReviewDto>>.Ok(result));
     }
+
+    [HttpGet("{id}/trust-score")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ApiResponse<TrustScoreExplanationDto>>> GetTrustExplanation(
+        string id,
+        [FromServices] ITrustScoreService trustScore)
+    {
+        var explanation = await trustScore.GetExplanationAsync(id);
+        if (explanation is null)
+        {
+            return NotFound(ApiResponse<TrustScoreExplanationDto>.Fail("User not found."));
+        }
+
+        return Ok(ApiResponse<TrustScoreExplanationDto>.Ok(explanation));
+    }
 }

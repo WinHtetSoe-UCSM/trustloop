@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { NotificationDropdownComponent } from '../../shared/components/notification-dropdown/notification-dropdown.component';
@@ -51,6 +51,15 @@ import { NotificationService } from '../../core/services/notification.service';
             >
               AI Assistant
             </a>
+            @if (isAdmin()) {
+              <a
+                routerLink="/admin"
+                routerLinkActive="bg-primary/10 text-primary"
+                class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-charcoal"
+              >
+                Admin
+              </a>
+            }
           </nav>
 
           <div class="hidden items-center gap-2 md:flex">
@@ -141,12 +150,23 @@ import { NotificationService } from '../../core/services/notification.service';
           </a>
         </div>
       </nav>
+
+      <a
+        routerLink="/ai/assistant"
+        class="fixed bottom-24 right-4 z-30 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-sm font-semibold text-white shadow-elevated hover:bg-primary-600 md:bottom-8"
+        aria-label="Open TrustLoop AI"
+      >
+        <lucide-icon name="sparkles" [size]="16" />
+        AI
+      </a>
     </div>
   `,
 })
 export class MainLayoutComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+
+  readonly isAdmin = computed(() => (this.auth.currentUser()?.roles ?? []).includes('Admin'));
 
   ngOnInit(): void {
     if (this.auth.isAuthenticated()) {

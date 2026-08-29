@@ -5,5 +5,5 @@ namespace TrustLoop.Api.Services.Interfaces;
 
 public interface IJwtTokenService
 {
-    (string Token, DateTime ExpiresAt) CreateToken(ApplicationUser user);
+    (string Token, DateTime ExpiresAt) CreateToken(ApplicationUser user, IEnumerable<string>? roles = null);
 }

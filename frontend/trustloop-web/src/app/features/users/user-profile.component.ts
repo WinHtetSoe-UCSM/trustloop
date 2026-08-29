@@ -72,6 +72,32 @@ import { resolveMediaUrl } from '../../core/utils/media-url';
                   [isVerified]="p.isVerified"
                 />
               </div>
+
+              @if (p.trustExplanation; as te) {
+                <details class="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <summary class="cursor-pointer font-medium text-charcoal">Why this score?</summary>
+                  <p class="mt-3 text-sm text-slate-600">{{ te.summary }}</p>
+                  <ul class="mt-3 space-y-2">
+                    @for (f of te.factors; track f.key) {
+                      <li class="flex items-start gap-2 text-sm text-slate-700">
+                        <span [class]="f.positive ? 'text-emerald-600' : 'text-slate-400'">
+                          {{ f.positive ? '✓' : '·' }}
+                        </span>
+                        <span>
+                          <span class="font-medium">{{ f.label }}</span>
+                          <span class="text-slate-500"> — {{ f.detail }}</span>
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                  <p class="mt-3 text-xs text-slate-500">
+                    {{
+                      te.disclaimer ||
+                        'Trust scores are informational only. They do not guarantee that a seller is safe. Always verify items independently.'
+                    }}
+                  </p>
+                </details>
+              }
             </div>
           </div>
         </div>

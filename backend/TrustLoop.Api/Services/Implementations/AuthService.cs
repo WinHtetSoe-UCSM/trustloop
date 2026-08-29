@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using TrustLoop.Api.Constants;
 using TrustLoop.Api.Models.DTOs;
 using TrustLoop.Api.Models.Entities;
 using TrustLoop.Api.Services.Interfaces;
@@ -50,15 +51,12 @@ public class AuthService : IAuthService
             return (false, null, "Registration failed.", errors);
         }
 
-        var (token, expiresAt) = _jwtTokenService.CreateToken(user);
-        _logger.LogInformation("User registered successfully: {UserId}", user.Id);
-
-        return (true, new AuthResponse
+        if (!await _userManager.IsInRoleAsync(user, RoleNames.User))
         {
-            Token = token,
-            ExpiresAt = expiresAt,
-            User = MapUser(user)
-        }, "Registration successful.", null);
+            await _userManager.AddToRoleAsync(user, RoleNames.User);
+        }
+
+        return (true, await BuildAuthResponseAsync(user), "Registration successful.", null);
     }
 
     public async Task<(bool Success, AuthResponse? Data, string Message)> LoginAsync(LoginRequest request)
@@ -70,6 +68,12 @@ public class AuthService : IAuthService
             return (false, null, "Invalid email or password.");
         }
 
+        if (user.IsSuspended)
+        {
+            _logger.LogWarning("Suspended user attempted login {UserId}", user.Id);
+            return (false, null, "This account has been suspended. Contact TrustLoop support if you believe this is a mistake.");
+        }
+
         var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
@@ -77,24 +81,36 @@ public class AuthService : IAuthService
             return (false, null, "Invalid email or password.");
         }
 
-        var (token, expiresAt) = _jwtTokenService.CreateToken(user);
-        _logger.LogInformation("User logged in: {UserId}", user.Id);
-
-        return (true, new AuthResponse
-        {
-            Token = token,
-            ExpiresAt = expiresAt,
-            User = MapUser(user)
-        }, "Login successful.");
+        return (true, await BuildAuthResponseAsync(user), "Login successful.");
     }
 
     public async Task<UserDto?> GetCurrentUserAsync(string userId)
     {
         var user = await _userManager.FindByIdAsync(userId);
-        return user is null ? null : MapUser(user);
+        if (user is null)
+        {
+            return null;
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        return MapUser(user, roles);
     }
 
-    private static UserDto MapUser(ApplicationUser user) => new()
+    private async Task<AuthResponse> BuildAuthResponseAsync(ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        var (token, expiresAt) = _jwtTokenService.CreateToken(user, roles);
+        _logger.LogInformation("Auth token issued for {UserId}", user.Id);
+
+        return new AuthResponse
+        {
+            Token = token,
+            ExpiresAt = expiresAt,
+            User = MapUser(user, roles)
+        };
+    }
+
+    private static UserDto MapUser(ApplicationUser user, IList<string> roles) => new()
     {
         Id = user.Id,
         Name = user.Name,
@@ -104,6 +120,8 @@ public class AuthService : IAuthService
         Location = user.Location,
         CreatedAt = user.CreatedAt,
         IsVerified = user.IsVerified,
-        TrustScore = user.TrustScore
+        TrustScore = user.TrustScore,
+        IsSuspended = user.IsSuspended,
+        Roles = roles.ToList()
     };
 }

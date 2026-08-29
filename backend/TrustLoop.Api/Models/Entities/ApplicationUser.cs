@@ -11,6 +11,9 @@ public class ApplicationUser : IdentityUser
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsVerified { get; set; }
     public decimal TrustScore { get; set; }
+    public bool IsSuspended { get; set; }
+    public DateTime? SuspendedAt { get; set; }
+    public string? SuspendReason { get; set; }
 
     public ICollection<Product> Products { get; set; } = new List<Product>();
     public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();

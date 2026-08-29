@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using TrustLoop.Api.Constants;
 using TrustLoop.Api.Models.Entities;
 using TrustLoop.Api.Models.Enums;
 
@@ -10,11 +11,77 @@ public static class DbSeeder
     private static readonly string[] Locations =
         ["Yangon", "Mandalay", "Naypyidaw", "Mawlamyine", "Taunggyi", "Bago"];
 
-    public static async Task SeedAsync(AppDbContext context, UserManager<ApplicationUser> userManager)
+    public static async Task SeedAsync(
+        AppDbContext context,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager)
     {
+        await SeedRolesAsync(roleManager);
+        await SeedAdminAsync(userManager);
         await SeedCategoriesAsync(context);
         await SeedDemoProductsAsync(context, userManager);
         await SeedInteractionsAsync(context, userManager);
+        await EnsureDemoRolesAsync(userManager);
+    }
+
+    private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
+    {
+        foreach (var role in new[] { RoleNames.Admin, RoleNames.User })
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+            {
+                await roleManager.CreateAsync(new IdentityRole(role));
+            }
+        }
+    }
+
+    private static async Task SeedAdminAsync(UserManager<ApplicationUser> userManager)
+    {
+        var admin = await userManager.FindByEmailAsync("admin@trustloop.mm");
+        if (admin is null)
+        {
+            admin = new ApplicationUser
+            {
+                UserName = "admin@trustloop.mm",
+                Email = "admin@trustloop.mm",
+                Name = "TrustLoop Admin",
+                Location = "Yangon",
+                CreatedAt = DateTime.UtcNow,
+                IsVerified = true,
+                TrustScore = 100,
+                EmailConfirmed = true
+            };
+
+            var result = await userManager.CreateAsync(admin, "Password1");
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Failed to create demo admin: " + string.Join(", ", result.Errors.Select(e => e.Description)));
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, RoleNames.Admin))
+        {
+            await userManager.AddToRoleAsync(admin, RoleNames.Admin);
+        }
+
+        if (!await userManager.IsInRoleAsync(admin, RoleNames.User))
+        {
+            await userManager.AddToRoleAsync(admin, RoleNames.User);
+        }
+    }
+
+    private static async Task EnsureDemoRolesAsync(UserManager<ApplicationUser> userManager)
+    {
+        foreach (var email in new[] { "demo@trustloop.mm", "demo.buyer@trustloop.mm" })
+        {
+            var user = await userManager.FindByEmailAsync(email);
+            if (user is null) continue;
+            if (!await userManager.IsInRoleAsync(user, RoleNames.User))
+            {
+                await userManager.AddToRoleAsync(user, RoleNames.User);
+            }
+        }
     }
 
     private static async Task SeedCategoriesAsync(AppDbContext context)
@@ -170,12 +237,30 @@ public static class DbSeeder
                 TrustScore = seller.TrustScore
             });
 
-            // Placeholder image URLs using picsum with deterministic seeds (external demo images)
+            // Category-themed Unsplash demos (deterministic per index)
+            var slug = item.Category;
+            var photoPools = new Dictionary<string, string[]>
+            {
+                ["phones"] = ["https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["laptops"] = ["https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["electronics"] = ["https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["furniture"] = ["https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1493663284031-b7e3aefcae8b?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["fashion"] = ["https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["vehicles"] = ["https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["home-appliances"] = ["https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["gaming"] = ["https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["books"] = ["https://images.unsplash.com/photo-1512820532068-a0ac361f3f08?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["sports"] = ["https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1461896836934-ffe607ba6851?auto=format&fit=crop&w=800&h=600&q=80"],
+                ["other"] = ["https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1560343090-f0409e92791a?auto=format&fit=crop&w=800&h=600&q=80", "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=800&h=600&q=80"]
+            };
+            var pool = photoPools.TryGetValue(slug, out var urls) ? urls : photoPools["other"];
+            var primaryUrl = pool[i % pool.Length];
+
             images.Add(new ProductImage
             {
                 Id = Guid.NewGuid(),
                 ProductId = productId,
-                ImageUrl = $"https://picsum.photos/seed/trustloop{i}/800/600",
+                ImageUrl = primaryUrl,
                 IsPrimary = true,
                 DisplayOrder = 0
             });
@@ -186,7 +271,7 @@ public static class DbSeeder
                 {
                     Id = Guid.NewGuid(),
                     ProductId = productId,
-                    ImageUrl = $"https://picsum.photos/seed/trustloop{i}b/800/600",
+                    ImageUrl = pool[(i + 1) % pool.Length],
                     IsPrimary = false,
                     DisplayOrder = 1
                 });

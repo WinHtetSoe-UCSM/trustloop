@@ -12,6 +12,7 @@ import { OfferModalComponent } from '../../../shared/components/offer-modal/offe
 import { ReportModalComponent } from '../../../shared/components/report-modal/report-modal.component';
 import { OfferCardComponent } from '../../../shared/components/offer-card/offer-card.component';
 import { ReviewListComponent } from '../../../shared/components/review-list/review-list.component';
+import { RiskAnalysisComponent } from '../../../shared/components/risk-analysis/risk-analysis.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { FavoriteService } from '../../../core/services/favorite.service';
 import { ProductService } from '../../../core/services/product.service';
@@ -48,6 +49,7 @@ import { resolveMediaUrl } from '../../../core/utils/media-url';
     ReportModalComponent,
     OfferCardComponent,
     ReviewListComponent,
+    RiskAnalysisComponent,
   ],
   template: `
     <section class="tl-container py-8">
@@ -211,7 +213,37 @@ import { resolveMediaUrl } from '../../../core/utils/media-url';
                   </button>
                 }
               </div>
+
+              <div class="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
+                <h2 class="font-display text-sm font-semibold text-charcoal">Buyer safety tips</h2>
+                <ul class="mt-3 space-y-2 text-sm text-slate-600">
+                  <li>Inspect the item before payment.</li>
+                  <li>Meet in a safe/public location.</li>
+                  <li>Keep communication on TrustLoop.</li>
+                  <li>Never share passwords or OTPs.</li>
+                  <li>Do not send money before verifying the item.</li>
+                </ul>
+              </div>
+
+              <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <h2 class="font-display text-lg font-semibold text-charcoal">Ask AI about this item</h2>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  @for (q of aiPrompts; track q) {
+                    <a
+                      [routerLink]="['/ai/assistant']"
+                      [queryParams]="{ productId: p.id, prompt: q }"
+                      class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-primary hover:text-primary"
+                    >
+                      {{ q }}
+                    </a>
+                  }
+                </div>
+              </div>
             </div>
+          </div>
+
+          <div class="mt-10">
+            <app-risk-analysis [productId]="p.id" />
           </div>
 
           @if (offerHistory().length > 0) {
@@ -282,6 +314,13 @@ export class ProductDetailComponent implements OnInit {
   readonly toast = inject(ToastService);
 
   readonly ProductStatus = ProductStatus;
+  readonly aiPrompts = [
+    'Is this a good deal?',
+    'Is this laptop good for programming?',
+    'What should I check before buying?',
+    'Compare this with similar listings.',
+    'ဒီဈေးက တန်လား?',
+  ];
 
   readonly product = signal<ProductDetail | null>(null);
   readonly similar = signal<ProductListItem[]>([]);

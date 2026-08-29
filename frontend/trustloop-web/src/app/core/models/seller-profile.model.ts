@@ -1,4 +1,5 @@
 import { Review } from './review.model';
+import { TrustScoreExplanation } from './trust-score.model';
 
 export interface SellerProfile {
   id: string;
@@ -15,4 +16,6 @@ export interface SellerProfile {
   responseRateEstimate: number;
   listingsCount: number;
   reviewsPreview: Review[];
+  trustExplanation?: TrustScoreExplanation | null;
 }
+

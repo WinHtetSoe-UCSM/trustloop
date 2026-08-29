@@ -16,7 +16,7 @@ public class JwtTokenService : IJwtTokenService
         _configuration = configuration;
     }
 
-    public (string Token, DateTime ExpiresAt) CreateToken(ApplicationUser user)
+    public (string Token, DateTime ExpiresAt) CreateToken(ApplicationUser user, IEnumerable<string>? roles = null)
     {
         var key = _configuration["JWT:KEY"]
             ?? throw new InvalidOperationException("JWT:KEY is not configured.");
@@ -36,6 +36,14 @@ public class JwtTokenService : IJwtTokenService
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Email, user.Email ?? string.Empty)
         };
+
+        foreach (var role in roles ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+        }
 
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);

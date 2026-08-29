@@ -9,16 +9,18 @@ namespace TrustLoop.Api.Services.Implementations;
 public class UserProfileService : IUserProfileService
 {
     private readonly AppDbContext _db;
+    private readonly ITrustScoreService _trustScore;
 
-    public UserProfileService(AppDbContext db)
+    public UserProfileService(AppDbContext db, ITrustScoreService trustScore)
     {
         _db = db;
+        _trustScore = trustScore;
     }
 
     public async Task<PublicUserProfileDto?> GetPublicProfileAsync(string userId)
     {
         var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
-        if (user is null)
+        if (user is null || user.IsSuspended)
         {
             return null;
         }
@@ -65,6 +67,8 @@ public class UserProfileService : IUserProfileService
             p.SellerId == userId &&
             (p.Status == ProductStatus.Active || p.Status == ProductStatus.Reserved || p.Status == ProductStatus.Sold));
 
+        var explanation = await _trustScore.GetExplanationAsync(userId);
+
         return new PublicUserProfileDto
         {
             Id = user.Id,
@@ -74,13 +78,14 @@ public class UserProfileService : IUserProfileService
             Location = user.Location,
             MemberSince = user.CreatedAt,
             IsVerified = user.IsVerified,
-            TrustScore = user.TrustScore,
+            TrustScore = explanation?.Score ?? user.TrustScore,
             AverageRating = Math.Round(averageRating, 2),
             ReviewCount = reviewCount,
             CompletedTransactionCount = completedTx,
             ResponseRateEstimate = responseRate,
             ListingsCount = listingsCount,
-            ReviewsPreview = reviews
+            ReviewsPreview = reviews,
+            TrustExplanation = explanation
         };
     }
 }

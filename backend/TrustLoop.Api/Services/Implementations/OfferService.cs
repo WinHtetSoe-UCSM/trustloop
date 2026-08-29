@@ -128,7 +128,23 @@ public class OfferService : IOfferService
                 return (false, null, "Product is not active.");
             }
 
+            // Atomic claim: only one accept can flip Active → Reserved
             var now = DateTime.UtcNow;
+            var claimed = await _db.Products
+                .Where(p => p.Id == offer.ProductId && p.Status == ProductStatus.Active)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.Status, ProductStatus.Reserved)
+                    .SetProperty(p => p.UpdatedAt, now));
+
+            if (claimed == 0)
+            {
+                await tx.RollbackAsync();
+                return (false, null, "Product was just reserved by another accepted offer.");
+            }
+
+            // Refresh tracked entity after ExecuteUpdate
+            await _db.Entry(product).ReloadAsync();
+
             offer.Status = OfferStatus.Accepted;
             offer.UpdatedAt = now;
 
@@ -142,6 +158,13 @@ public class OfferService : IOfferService
             {
                 other.Status = OfferStatus.Rejected;
                 other.UpdatedAt = now;
+            }
+
+            var existingTx = await _db.Transactions.AnyAsync(t => t.OfferId == offer.Id);
+            if (existingTx)
+            {
+                await tx.RollbackAsync();
+                return (false, null, "A transaction already exists for this offer.");
             }
 
             var transaction = new Transaction
@@ -158,8 +181,6 @@ public class OfferService : IOfferService
             };
 
             _db.Transactions.Add(transaction);
-            product.Status = ProductStatus.Reserved;
-            product.UpdatedAt = now;
 
             await _db.SaveChangesAsync();
             await tx.CommitAsync();

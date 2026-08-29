@@ -11,4 +11,6 @@ public class UserDto
     public DateTime CreatedAt { get; set; }
     public bool IsVerified { get; set; }
     public decimal TrustScore { get; set; }
+    public bool IsSuspended { get; set; }
+    public List<string> Roles { get; set; } = [];
 }

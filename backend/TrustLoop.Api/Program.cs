@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Identity;
 using TrustLoop.Api.Data;
 using TrustLoop.Api.Extensions;
 using TrustLoop.Api.Hubs;
 using TrustLoop.Api.Middleware;
+using TrustLoop.Api.Models.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +41,7 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
@@ -50,8 +53,9 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var db = services.GetRequiredService<AppDbContext>();
-        var userManager = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<TrustLoop.Api.Models.Entities.ApplicationUser>>();
-        await DbSeeder.SeedAsync(db, userManager);
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        await DbSeeder.SeedAsync(db, userManager, roleManager);
         app.Logger.LogInformation("Database seed completed.");
     }
     catch (Exception ex)

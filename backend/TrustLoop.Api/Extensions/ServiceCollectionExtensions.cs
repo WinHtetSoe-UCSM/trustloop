@@ -1,9 +1,13 @@
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using TrustLoop.Api.AI;
+using TrustLoop.Api.Configuration;
 using TrustLoop.Api.Data;
 using TrustLoop.Api.Models.Entities;
 using TrustLoop.Api.Services.Implementations;
@@ -80,7 +84,9 @@ public static class ServiceCollectionExtensions
         {
             options.AddPolicy("DevCors", policy =>
             {
-                policy.WithOrigins("http://localhost:4200")
+                policy.WithOrigins(
+                        "http://localhost:4200",
+                        "http://127.0.0.1:4200")
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
@@ -101,6 +107,62 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ITrustScoreService, TrustScoreService>();
         services.AddScoped<IUserProfileService, UserProfileService>();
+        services.AddScoped<IAdminService, AdminService>();
+        services.AddScoped<IProductPricingService, ProductPricingService>();
+        services.AddScoped<IRecommendationService, RecommendationService>();
+        services.AddScoped<IListingAnalysisService, ListingAnalysisService>();
+        services.AddScoped<IAiService, AiService>();
+
+        var aiSection = configuration.GetSection(AiOptions.SectionName);
+        services.Configure<AiOptions>(options =>
+        {
+            aiSection.Bind(options);
+            // Support both AI__APIKEY and legacy AI_API_KEY
+            if (string.IsNullOrWhiteSpace(options.ApiKey))
+            {
+                options.ApiKey = configuration["AI:APIKEY"]
+                    ?? configuration["AI_API_KEY"]
+                    ?? string.Empty;
+            }
+
+            if (string.IsNullOrWhiteSpace(options.Provider))
+            {
+                options.Provider = configuration["AI:PROVIDER"] ?? "OpenAI";
+            }
+
+            if (string.IsNullOrWhiteSpace(options.Model))
+            {
+                options.Model = configuration["AI:MODEL"] ?? "gpt-4o-mini";
+            }
+
+            if (string.IsNullOrWhiteSpace(options.BaseUrl))
+            {
+                options.BaseUrl = configuration["AI:BASEURL"] ?? "https://api.openai.com/v1";
+            }
+        });
+
+        services.AddHttpClient<IAiProvider, OpenAiProvider>((sp, client) =>
+        {
+            var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value;
+            client.Timeout = TimeSpan.FromSeconds(Math.Clamp(opts.TimeoutSeconds, 10, 120));
+        });
+
+        var aiLimit = configuration.GetValue("AI:MaxRequestsPerMinute", 20);
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy("ai", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: httpContext.User.Identity?.Name
+                        ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                        ?? "anonymous",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = Math.Clamp(aiLimit, 5, 120),
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0
+                    }));
+        });
 
         services.AddControllers();
         services.AddEndpointsApiExplorer();

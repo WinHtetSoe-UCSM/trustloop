@@ -59,7 +59,8 @@ export class RegisterComponent {
     }
 
     this.loading.set(true);
-    this.auth.register(this.form.getRawValue()).subscribe({
+    const payload = this.form.getRawValue();
+    this.auth.register(payload).subscribe({
       next: () => {
         this.toast.success('Account created successfully!');
         this.router.navigate(['/']);
