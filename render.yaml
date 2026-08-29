@@ -25,7 +25,11 @@ services:
       - key: Cors__Origins__0
         value: https://trustloop-web.vercel.app
       - key: Cors__Origins__1
-        value: https://trustloop-m5osv4jho-david-120f.vercel.app
+        value: https://trustloop-web-david-120f.vercel.app
+      - key: Cors__Origins__2
+        value: http://localhost:4200
+      - key: Cors__Origins__3
+        value: http://127.0.0.1:4200
 
 databases:
   - name: trustloop-db

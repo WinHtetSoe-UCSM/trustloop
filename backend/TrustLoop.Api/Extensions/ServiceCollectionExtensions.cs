@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Npgsql;
 using TrustLoop.Api.AI;
 using TrustLoop.Api.Configuration;
 using TrustLoop.Api.Data;
@@ -19,8 +20,9 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddTrustLoopServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+        var connectionString = NormalizeNpgsqlConnectionString(
+            configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured."));
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString));
@@ -209,5 +211,35 @@ public static class ServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    /// <summary>
+    /// Render/Fly often provide postgres:// URIs and require SSL for remote Postgres.
+    /// </summary>
+    internal static string NormalizeNpgsqlConnectionString(string connectionString)
+    {
+        if (connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+            || connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        {
+            var uri = new Uri(connectionString);
+            var userInfo = uri.UserInfo.Split(':', 2);
+            var user = Uri.UnescapeDataString(userInfo[0]);
+            var pass = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
+            var database = uri.AbsolutePath.Trim('/');
+            var port = uri.Port > 0 ? uri.Port : 5432;
+            connectionString =
+                $"Host={uri.Host};Port={port};Database={database};Username={user};Password={pass};SSL Mode=Require";
+        }
+
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        var isLocal = string.Equals(builder.Host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(builder.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase);
+
+        if (!isLocal && builder.SslMode is SslMode.Disable or SslMode.Prefer or SslMode.Allow)
+        {
+            builder.SslMode = SslMode.Require;
+        }
+
+        return builder.ConnectionString;
     }
 }
